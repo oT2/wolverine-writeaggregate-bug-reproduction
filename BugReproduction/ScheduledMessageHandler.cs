@@ -13,7 +13,14 @@ namespace BugReproduction
         )
         {
             var time = DateTimeOffset.UtcNow;
-            Console.WriteLine($"Time: {time} {time.Millisecond}, schedule: {message.Data}");
+            var earlyMs = message.DueAt - time;
+            if (earlyMs.TotalMilliseconds > 0)
+            {
+                Console.WriteLine($"THIS ONE WAS {earlyMs.TotalMilliseconds} MS EARLY");
+            }
+            Console.WriteLine(
+                $"Time: {time} {time.Millisecond}, schedule: {message.DueAt} {message.DueAt.Millisecond}"
+            );
             return [];
         }
     }
