@@ -1,4 +1,6 @@
 using JasperFx;
+using JasperFx.CodeGeneration;
+using JasperFx.RuntimeCompiler;
 using Marten;
 using Wolverine;
 using Wolverine.Http;
@@ -9,6 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 
 builder.Services.AddControllers();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddEndpointsApiExplorer();
@@ -18,27 +21,32 @@ builder.Host.UseWolverine(opts =>
 {
     opts.CodeGeneration.SourceCodeWritingEnabled = true;
     opts.CodeGeneration.TypeLoadMode = JasperFx.CodeGeneration.TypeLoadMode.Auto;
-    opts.CodeGeneration.GeneratedCodeOutputPath = Path.Combine(AppContext.BaseDirectory, "WolverineGenerated");
+    opts.CodeGeneration.GeneratedCodeOutputPath = Path.Combine(
+        AppContext.BaseDirectory,
+        "WolverineGenerated"
+    );
 
     opts.Policies.AutoApplyTransactions();
 });
 
 var martenstring = "Host=localhost;Port=5432;Database=testdb;Username=admin;password=admin";
-builder.Services.AddMarten(options =>
-{
-    options.Connection(martenstring);
-    options.Events.MetadataConfig.HeadersEnabled = true;
-    options.UseSystemTextJsonForSerialization();
-
-    if (builder.Environment.IsDevelopment())
+builder
+    .Services.AddMarten(options =>
     {
-        options.AutoCreateSchemaObjects = AutoCreate.All;
-    }
-    options.Events.UseIdentityMapForAggregates = true;
-})
+        options.Connection(martenstring);
+        options.Events.MetadataConfig.HeadersEnabled = true;
+        options.UseSystemTextJsonForSerialization();
+
+        if (builder.Environment.IsDevelopment())
+        {
+            options.AutoCreateSchemaObjects = AutoCreate.All;
+        }
+        options.Events.UseIdentityMapForAggregates = true;
+    })
     .IntegrateWithWolverine()
     .AddAsyncDaemon(JasperFx.Events.Daemon.DaemonMode.HotCold)
     .UseLightweightSessions();
+builder.Services.AddSingleton<IAssemblyGenerator, AssemblyGenerator>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

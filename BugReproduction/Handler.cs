@@ -1,4 +1,5 @@
 ﻿using JasperFx.Events;
+using Wolverine;
 using Wolverine.Marten;
 
 namespace BugReproduction
@@ -15,9 +16,15 @@ namespace BugReproduction
             Console.WriteLine("Some validation checks");
         }
 
-        public static IEvent Handle(DeleteCommand command, [WriteAggregate(Required = true, OnMissing = Wolverine.Persistence.OnMissing.ThrowException)] MyClass entity)
+        public static OutgoingMessages Handle(DeleteCommand command)
         {
-            return Event.For(new DeleteEvent(entity.Id));
+            var outgoingMessages = new OutgoingMessages();
+            var delayTime = DateTimeOffset.UtcNow.AddSeconds(3);
+            outgoingMessages.Schedule(
+                new ScheduledMessage($"Some data for {delayTime} {delayTime.Millisecond}"),
+                delayTime
+            );
+            return outgoingMessages;
         }
     }
 }
